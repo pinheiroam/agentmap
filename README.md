@@ -60,7 +60,7 @@ As regras ficam em `web/src/classes.ts`. Abra `http://127.0.0.1:4317/?demo` para
 
 ### Engine e modelos
 
-A Arena roda em **Three.js** (3D com luz e sombras dinâmicas, neblina, bloom e partículas), carregado só quando a Arena é aberta. Os personagens são modelos 3D animados do **KayKit** (Kay Lousberg, licença CC0), guardados em `web/public/models/kaykit/` e servidos localmente:
+A Arena roda em **Three.js** (3D com luz e sombras dinâmicas, neblina, bloom e partículas), carregado só quando a Arena é aberta. Os heróis são modelos 3D animados do **KayKit** (Kay Lousberg, licença CC0), guardados em `web/public/models/kaykit/` e servidos localmente:
 
 | Classe | Modelo | Algumas animações |
 |---|---|---|
@@ -148,17 +148,20 @@ Esses formatos são internos e mudam entre versões. Cada fornecedor fica isolad
 ```
 daemon/src/
   main.ts          HTTP + WebSocket (/ws), endpoint do hook, arquivos estáticos
+  config.ts        porta, janela de horas, caminhos lidos e token do hook
   store.ts         modelo normalizado, derivação de status, aprovações pendentes
+  worktree.ts      descobre a worktree git de cada agente (visão ⑂ Worktrees)
   jsonl.ts         leitura incremental de JSONL (só as linhas novas)
   ledger.ts        XP: contagem de tokens de todo o histórico, save portátil e backups
-  collectors/      claude.ts, codex.ts, cursor.ts
+  collectors/      claude.ts, codex.ts, cursor.ts (+ util.ts)
   types.ts         tipos compartilhados com a UI
 hooks/             hook PermissionRequest do Claude Code
 scripts/           instalador do hook, exportar/importar save
 web/src/           React + React Flow (mapa, caixa de entrada, painel de detalhes, Guilda)
 web/src/arena/     componente React da Arena (reinos, abas, legenda)
-web/src/arena3d/   Arena 3D em Three.js: modelos KayKit, reinos, efeitos e combate
-web/public/models/ modelos KayKit (CC0)
+web/src/arena3d/   Arena 3D em Three.js: heróis KayKit, bosses procedurais (monsters.ts),
+                   reinos, efeitos e combate
+web/public/models/ modelos KayKit dos heróis (CC0)
 ```
 
 O daemon roda TypeScript direto pelo Node 22.18+ (type stripping), sem etapa de build.
