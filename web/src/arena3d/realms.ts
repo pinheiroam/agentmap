@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { CharacterModel, WeaponModel } from './assets.ts';
 import type { Particles } from './effects.ts';
+import type { MonsterKind } from './monsters.ts';
 
 export type BiomeId = 'forest' | 'dungeon' | 'desert' | 'ice' | 'volcano' | 'astral';
 
@@ -18,18 +18,18 @@ export const ELEMENTS: Record<Element, { label: string; icon: string; color: num
 
 export interface BossRig {
   name: string;
-  model: CharacterModel;
-  weapons: { weapon: WeaponModel; bone: string }[];
-  tint: number;
+  /** Criatura procedural (ver monsters.ts). */
+  kind: MonsterKind;
   eyes: number;
   element: Element;
 }
 
-export interface Biome {
+interface BiomeDef {
   id: BiomeId;
   name: string;
   icon: string;
-  boss: BossRig;
+  /** Bosses possíveis do reino; cada nível sorteia um deles. */
+  bosses: BossRig[];
   sky: [string, string];
   fog: number;
   ground: number;
@@ -45,6 +45,9 @@ export interface Biome {
   /** Clima, chamado a cada quadro. */
   weather: (p: Particles, dt: number, t: number) => void;
 }
+
+/** Um reino com o boss já sorteado para o nível. */
+export type Biome = BiomeDef & { boss: BossRig };
 
 // ---------------- primitivas low-poly ----------------
 
@@ -96,19 +99,15 @@ const up = new THREE.Vector3(0, 1, 0);
 
 // ---------------- biomas ----------------
 
-export const BIOMES: Biome[] = [
+export const BIOMES: BiomeDef[] = [
   {
     id: 'forest',
     name: 'Floresta Esmeralda',
     icon: '🌲',
-    boss: {
-      name: 'Rei Esqueleto do Bosque',
-      model: 'Skeleton_Minion',
-      weapons: [{ weapon: 'Skeleton_Blade', bone: 'handslot.r' }],
-      tint: 0x7fb069,
-      eyes: 0x9dff6a,
-      element: 'nature',
-    },
+    bosses: [
+      { name: 'Ent Ancião', kind: 'treant', eyes: 0x9dff6a, element: 'nature' },
+      { name: 'Fungorax, o Cogumelo Rei', kind: 'mushroom', eyes: 0xd8ff8a, element: 'nature' },
+    ],
     sky: ['#6db8ef', '#dff3ff'],
     fog: 0xcfe9f5,
     ground: 0x5f9a45,
@@ -137,14 +136,10 @@ export const BIOMES: Biome[] = [
     id: 'dungeon',
     name: 'Masmorra Sombria',
     icon: '🕯️',
-    boss: {
-      name: 'Sombra da Masmorra',
-      model: 'Skeleton_Rogue',
-      weapons: [{ weapon: 'Skeleton_Crossbow', bone: 'handslot.r' }],
-      tint: 0x8a5fb0,
-      eyes: 0xd070ff,
-      element: 'shadow',
-    },
+    bosses: [
+      { name: 'Olho Vigilante', kind: 'eye', eyes: 0xd070ff, element: 'shadow' },
+      { name: 'Mímico Faminto', kind: 'mimic', eyes: 0xb05cff, element: 'shadow' },
+    ],
     sky: ['#0d0a16', '#2a2238'],
     fog: 0x1a1526,
     ground: 0x3a3448,
@@ -185,17 +180,10 @@ export const BIOMES: Biome[] = [
     id: 'desert',
     name: 'Dunas de Âmbar',
     icon: '🏜️',
-    boss: {
-      name: 'Faraó Esquecido',
-      model: 'Skeleton_Warrior',
-      weapons: [
-        { weapon: 'Skeleton_Axe', bone: 'handslot.r' },
-        { weapon: 'Skeleton_Shield_Large_A', bone: 'handslot.l' },
-      ],
-      tint: 0xe0b46a,
-      eyes: 0xffcc33,
-      element: 'earth',
-    },
+    bosses: [
+      { name: 'Escorpião Colossal', kind: 'scorpion', eyes: 0xff3a2a, element: 'earth' },
+      { name: 'Verme das Dunas', kind: 'worm', eyes: 0xffcc33, element: 'earth' },
+    ],
     sky: ['#ff9a5a', '#ffe7b0'],
     fog: 0xf7d8a6,
     ground: 0xe3b96f,
@@ -228,14 +216,10 @@ export const BIOMES: Biome[] = [
     id: 'ice',
     name: 'Picos Congelados',
     icon: '❄️',
-    boss: {
-      name: 'Rei do Inverno',
-      model: 'Skeleton_Warrior',
-      weapons: [{ weapon: 'Skeleton_Blade', bone: 'handslot.r' }],
-      tint: 0x9fd8ff,
-      eyes: 0x7fe6ff,
-      element: 'ice',
-    },
+    bosses: [
+      { name: 'Golem de Gelo Eterno', kind: 'golem', eyes: 0x7fe6ff, element: 'ice' },
+      { name: 'Yeti Ancestral', kind: 'yeti', eyes: 0x9fe8ff, element: 'ice' },
+    ],
     sky: ['#86c4ee', '#eef8ff'],
     fog: 0xd4e6f3,
     ground: 0xc9d9e8,
@@ -271,14 +255,10 @@ export const BIOMES: Biome[] = [
     id: 'volcano',
     name: 'Caldeira Ardente',
     icon: '🌋',
-    boss: {
-      name: 'Senhor das Brasas',
-      model: 'Skeleton_Warrior',
-      weapons: [{ weapon: 'Skeleton_Axe', bone: 'handslot.r' }],
-      tint: 0xd0503a,
-      eyes: 0xff5a1f,
-      element: 'fire',
-    },
+    bosses: [
+      { name: 'Dragão de Magma', kind: 'dragon', eyes: 0xffd060, element: 'fire' },
+      { name: 'Colosso de Lava', kind: 'lava', eyes: 0xffe066, element: 'fire' },
+    ],
     sky: ['#1a0707', '#7a2a12'],
     fog: 0x3a1410,
     ground: 0x3a2420,
@@ -312,14 +292,10 @@ export const BIOMES: Biome[] = [
     id: 'astral',
     name: 'Planície Astral',
     icon: '✨',
-    boss: {
-      name: 'Lich Astral',
-      model: 'Skeleton_Mage',
-      weapons: [{ weapon: 'Skeleton_Staff', bone: 'handslot.r' }],
-      tint: 0x7f7fe0,
-      eyes: 0xff3df0,
-      element: 'arcane',
-    },
+    bosses: [
+      { name: 'Devorador de Estrelas', kind: 'jelly', eyes: 0x7af0ff, element: 'arcane' },
+      { name: 'Guardião Cristalino', kind: 'crystal', eyes: 0xff3df0, element: 'arcane' },
+    ],
     sky: ['#05051c', '#2b1a5a'],
     fog: 0x1a1240,
     ground: 0x2a2350,
@@ -381,7 +357,8 @@ export function seedOf(text: string) {
 
 /**
  * Cenário de um reino num nível do boss. A cada boss derrotado (nível novo) o
- * cenário é sorteado de novo, nunca igual ao anterior. O sorteio é derivado do
+ * cenário é sorteado de novo, nunca igual ao anterior, e o boss também
+ * (cada reino tem mais de uma criatura possível). O sorteio é derivado do
  * projeto + nível, então é o mesmo depois de recarregar ou em outra máquina.
  */
 export function biomeFor(realmKey: string, level?: number): Biome {
@@ -391,5 +368,13 @@ export function biomeFor(realmKey: string, level?: number): Biome {
     if (next === idx) next = (next + 1) % BIOMES.length;
     idx = next;
   }
-  return BIOMES[idx];
+  const def = BIOMES[idx];
+  const boss = def.bosses[hash(`${realmKey}@${level ?? 1}`) % def.bosses.length];
+  // Mesmo objeto para o mesmo reino + boss: a Arena compara por identidade.
+  const key = `${def.id}:${boss.kind}`;
+  let biome = cached.get(key);
+  if (!biome) cached.set(key, (biome = { ...def, boss }));
+  return biome;
 }
+
+const cached = new Map<string, Biome>();

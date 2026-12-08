@@ -99,7 +99,10 @@ export default function Arena({ visible, agents, selectedId, onSelect, levelOf, 
   // Modelos 3D (KayKit) carregam uma vez; depois a cena é criada.
   useEffect(() => {
     let alive = true;
-    loadAssets((p) => alive && setLoaded(p)).catch((err) => console.error('[arena] falha ao carregar modelos', err));
+    // A promessa é compartilhada: num segundo mount (StrictMode) o progresso não chega, então o fim marca 100%.
+    loadAssets((p) => alive && setLoaded(p))
+      .then(() => alive && setLoaded(1))
+      .catch((err) => console.error('[arena] falha ao carregar modelos', err));
     return () => {
       alive = false;
     };

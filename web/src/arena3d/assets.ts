@@ -11,14 +11,11 @@ export const CHARACTERS = [
   'Mage',
   'Rogue',
   'Rogue_Hooded',
-  'Skeleton_Mage',
-  'Skeleton_Warrior',
-  'Skeleton_Rogue',
-  'Skeleton_Minion',
+  'Skeleton_Mage', // necromante (os bosses são procedurais, ver monsters.ts)
 ] as const;
 export type CharacterModel = (typeof CHARACTERS)[number];
 
-export const WEAPONS = ['Skeleton_Axe', 'Skeleton_Blade', 'Skeleton_Staff', 'Skeleton_Shield_Large_A', 'Skeleton_Crossbow'] as const;
+export const WEAPONS = ['Skeleton_Staff'] as const;
 export type WeaponModel = (typeof WEAPONS)[number];
 
 interface Loaded {
@@ -30,7 +27,7 @@ interface Loaded {
 const cache = new Map<string, Loaded>();
 let loading: Promise<void> | null = null;
 
-/** Carrega tudo uma vez (≈36 MB, local). onProgress recebe 0..1. */
+/** Carrega tudo uma vez (local). onProgress recebe 0..1. */
 export function loadAssets(onProgress: (p: number) => void) {
   if (loading) return loading;
   const loader = new GLTFLoader();

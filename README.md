@@ -75,20 +75,20 @@ A Arena roda em **Three.js** (3D com luz e sombras dinâmicas, neblina, bloom e 
 - **Encerrado:** deita para dormir (zZ).
 - **Golpe do boss:** o herói cambaleia; o paladino bloqueia e o assassino esquiva.
 - **Level up:** o herói comemora.
-- **Bosses:** esqueletos gigantes do KayKit, com arma, cor e olhos próprios de cada reino. Quando derrotado, o boss desmorona numa pilha de ossos, e o próximo se ergue do chão no cenário novo.
+- **Bosses:** criaturas low-poly montadas em código (`web/src/arena3d/monsters.ts`), duas por reino, com animações próprias (conjurar, rugir, girar, saltar e esmagar, cambalear). Cada nível sorteia o reino e também qual das criaturas aparece. Quando derrotado, o boss tomba (ou despenca, se flutua), e o próximo emerge do chão no cenário novo.
 
 ### Elementos dos bosses
 
 Cada boss tem um elemento com dois ataques próprios, e os golpes deixam efeitos de status nos heróis:
 
-| Boss | Elemento | Ataques | Efeito |
+| Bosses | Elemento | Ataques | Efeito |
 |---|---|---|---|
-| Rei Esqueleto do Bosque | 🌿 Natureza | Raízes Espinhosas · Esporos Venenosos | enraizado (preso) · envenenado |
-| Sombra da Masmorra | 🌑 Sombra | Rajada Sombria · Véu das Trevas (a arena escurece) | amaldiçoado |
-| Faraó Esquecido | 🪨 Terra | Tempestade de Areia (tornado) · Terremoto | cegado · atordoado |
-| Rei do Inverno | ❄️ Gelo | Chuva de Estalactites · Nova Congelante | congelado (bloco de gelo, animação parada) |
-| Senhor das Brasas | 🔥 Fogo | Chuva de Meteoros · Erupção | queimando |
-| Lich Astral | ✨ Arcano | Corrente Arcana (salta entre heróis) · Singularidade (puxa e explode) | corrompido · atordoado |
+| Ent Ancião · Fungorax, o Cogumelo Rei | 🌿 Natureza | Raízes Espinhosas · Esporos Venenosos | enraizado (preso) · envenenado |
+| Olho Vigilante · Mímico Faminto | 🌑 Sombra | Rajada Sombria · Véu das Trevas (a arena escurece) | amaldiçoado |
+| Escorpião Colossal · Verme das Dunas | 🪨 Terra | Tempestade de Areia (tornado) · Terremoto | cegado · atordoado |
+| Golem de Gelo Eterno · Yeti Ancestral | ❄️ Gelo | Chuva de Estalactites · Nova Congelante | congelado (bloco de gelo, animação parada) |
+| Dragão de Magma · Colosso de Lava | 🔥 Fogo | Chuva de Meteoros · Erupção | queimando |
+| Devorador de Estrelas · Guardião Cristalino | ✨ Arcano | Corrente Arcana (salta entre heróis) · Singularidade (puxa e explode) | corrompido · atordoado |
 
 Enquanto dura o efeito, o herói não ataca. O paladino ainda pode bloquear e o assassino esquivar, e nesse caso não sofrem o efeito.
 
@@ -99,6 +99,7 @@ Enquanto dura o efeito, o herói não ataca. O paladino ainda pode bloquear e o 
 - **Curva:** XP acumulado para o nível N = 10.000 × (N−1)^2,5. Exemplos: Nv 10 ≈ 2,4 mi, Nv 20 ≈ 15,7 mi, Nv 30 ≈ 45 mi, Nv 50 ≈ 168 mi.
 - **Personagem** = ferramenta + papel (`claude:main`, `codex:code_reviewer`…). O nível dele soma todas as sessões, de todo o histórico.
 - **Guilda** (botão 🏰 Guilda): nível geral, XP por dia, personagens, reinos (projetos) e totais de tokens.
+- **Classificações:** 34 títulos ao longo dos níveis, de *Aprendiz* (Nv 1) a *Lenda* (Nv 50), *Titã* (Nv 100), *Entidade Cósmica* (Nv 200) e *O Próprio Compilador* (Nv 300). A lista fica em `web/src/levels.ts`.
 - Na Arena, cada herói mostra o nível do personagem e comemora com **LEVEL UP!** quando sobe.
 
 ![Guilda: nível geral, totais de tokens e XP por dia](docs/screenshots/guilda.png)

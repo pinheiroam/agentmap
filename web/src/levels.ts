@@ -26,13 +26,41 @@ export function levelInfo(xp: number) {
   return { level, xp, from, to, pct: (xp - from) / (to - from), rank: rankFor(level) };
 }
 
+/** Classificações da guilda por nível (do maior para o menor). Nv 100 ≈ 1 bi de tokens, Nv 200 ≈ 5,6 bi. */
 const RANKS: [number, string][] = [
+  [300, 'O Próprio Compilador'],
+  [250, 'Além da Compreensão'],
+  [200, 'Entidade Cósmica'],
+  [180, 'Primordial'],
+  [160, 'Forjador de Estrelas'],
+  [140, 'Senhor do Multiverso'],
+  [125, 'Imortal'],
+  [110, 'Arauto do Cosmos'],
+  [100, 'Titã'],
+  [90, 'Semideus'],
+  [80, 'Avatar Elemental'],
+  [75, 'Domador de Tokens'],
+  [70, 'Tecelão de Prompts'],
+  [65, 'Conquistador de Reinos'],
+  [60, 'Lorde do Código'],
+  [55, 'Mito Vivo'],
   [50, 'Lenda'],
+  [46, 'Arquimago'],
+  [43, 'Senhor da Guerra'],
   [40, 'Campeão'],
+  [36, 'Matador de Dragões'],
+  [33, 'Mestre de Armas'],
   [30, 'Herói'],
+  [26, 'Guardião do Portão'],
+  [23, 'Cavaleiro'],
   [20, 'Veterano'],
+  [18, 'Desbravador de Masmorras'],
+  [15, 'Caçador de Bugs'],
+  [12, 'Mercenário'],
   [10, 'Aventureiro'],
+  [7, 'Batedor'],
   [5, 'Escudeiro'],
+  [3, 'Recruta da Taverna'],
   [1, 'Aprendiz'],
 ];
 export function rankFor(level: number) {

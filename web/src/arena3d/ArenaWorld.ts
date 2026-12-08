@@ -9,6 +9,7 @@ import type { HeroClass } from '../classes.ts';
 import { fmtTokens, levelInfo } from '../levels.ts';
 import { Actor, HERO_RIGS, type HeroRig } from './actor.ts';
 import { Fx, Particles, floatText } from './effects.ts';
+import { Monster } from './monsters.ts';
 import { ELEMENTS, biomeFor, rng, seedOf, type Biome } from './realms.ts';
 
 export interface ArenaHero {
@@ -105,7 +106,7 @@ export class ArenaWorld {
   private sun = new THREE.DirectionalLight();
   private campLight = new THREE.PointLight(0xff9a4a, 25, 9, 1.5);
   private heroes = new Map<string, Hero>();
-  private boss?: Actor;
+  private boss?: Monster;
   private bossEyes = new THREE.PointLight(0xffffff, 0, 6);
   private bossHitCooldown = 0;
   private bossNextAttack = 0;
@@ -346,8 +347,7 @@ export class ArenaWorld {
   private buildBoss(rise = false) {
     this.boss?.dispose();
     const rig = this.biome.boss;
-    const boss = new Actor(rig.model, { attach: rig.weapons });
-    boss.tint(rig.tint, 0.35);
+    const boss = new Monster(rig.kind);
     boss.model.traverse((o) => {
       if (/Eyes/.test(o.name) && (o as THREE.Mesh).isMesh) {
         (o as THREE.Mesh).material = new THREE.MeshBasicMaterial({ color: rig.eyes, toneMapped: false });
