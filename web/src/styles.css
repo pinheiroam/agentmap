@@ -2023,6 +2023,35 @@ a.btn {
 .a3-float.is-dodge {
   font-size: 13px;
 }
+/* Selo de level up: entra com um "pop", flutua e some junto com a aura. */
+.a3-lvlup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  white-space: nowrap;
+  animation: a3-lvlup-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both, a3-bounce 1.2s ease-in-out 0.45s infinite;
+}
+.a3-lvlup b {
+  font: 900 20px var(--sans);
+  letter-spacing: 0.04em;
+  color: #fff3b0;
+  text-shadow: 0 2px 0 #8a5a00, 0 0 10px rgba(255, 200, 40, 0.95), 0 0 22px rgba(255, 170, 0, 0.7);
+}
+.a3-lvlup span {
+  font: 800 12px var(--mono, monospace);
+  color: #2a1d00;
+  background: linear-gradient(#ffe680, #ffb800);
+  border-radius: 999px;
+  padding: 1px 8px;
+  box-shadow: 0 0 10px rgba(255, 200, 40, 0.8);
+}
+@keyframes a3-lvlup-pop {
+  from {
+    transform: translateY(14px) scale(0.3);
+    opacity: 0;
+  }
+}
 .a3-float.is-levelup {
   color: #ffd23f;
   font-size: 20px;

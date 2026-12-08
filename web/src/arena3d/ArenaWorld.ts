@@ -393,8 +393,9 @@ export class ArenaWorld {
     if (this.now < this.bossNextAttack) return;
     const level = this.bossInfo().level || 1;
     this.bossNextAttack = this.now + Math.min(9, Math.max(3, 9 - level * 0.09)) + Math.random() * 2.5;
-    const targets = [...this.heroes.values()].filter((h) => h.data.status !== 'done' && !h.moving);
-    if (!targets.some((h) => h.data.status === 'working')) {
+    // Só quem está lutando vira alvo: ociosos descansam na fogueira e quem espera você fica na retaguarda.
+    const targets = [...this.heroes.values()].filter((h) => h.data.status === 'working' && !h.moving);
+    if (!targets.length) {
       if (Math.random() < 0.4) this.boss.play('Taunt', { once: true, then: 'Idle_Combat' });
       return;
     }
@@ -993,7 +994,8 @@ export class ArenaWorld {
 
   /** Reação a um golpe do boss: paladino pode bloquear, assassino pode esquivar, os demais cambaleiam. */
   private heroHit(h: Hero, effect: string, color: number, ailment?: [Ailment, number]) {
-    if (!this.heroes.has(h.data.id) || h.data.status === 'done' || h.moving) return;
+    // O golpe pode chegar depois que o herói saiu do combate (foi descansar, terminou).
+    if (!this.heroes.has(h.data.id) || h.data.status !== 'working' || h.moving) return;
     const head = this.heroHead(h);
     const a = h.actor;
     if (h.pose !== 'standing') {
@@ -1108,14 +1110,13 @@ export class ArenaWorld {
 
   /** Erro numa ferramenta: o boss lança um orbe sombrio no herói. */
   private bossCounter(h: Hero) {
-    if (!this.boss || this.bossDown) return;
+    if (!this.boss || this.bossDown || h.data.status !== 'working') return;
     this.boss.play('Spellcast_Shoot', { once: true, then: 'Idle_Combat' });
     this.fx.projectile(this.bossChest(), () => this.heroChest(h), 0xb05cff, { speed: 9 }).then(() => this.heroHit(h, 'erro!', 0xb05cff));
   }
 
   private levelUp(h: Hero, level: number) {
-    this.fx.pillar(h.actor.root.position, 0xffd23f, 6, 1.6);
-    floatText(this.scene, this.heroHead(h).add(new THREE.Vector3(0, 0.4, 0)), `LEVEL UP!  Nv ${level}`, 'is-levelup');
+    this.fx.aura(h.actor.root, { height: h.actor.height * h.scale, level });
     if (h.pose === 'standing' && !h.moving) {
       h.lockUntil = this.now + 2;
       h.actor.play('Cheer', { once: true, then: h.data.status === 'working' ? h.rig.combatIdle : 'Idle' });

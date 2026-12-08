@@ -316,6 +316,93 @@ export class Fx {
     });
   }
 
+  /**
+   * Aura de level up: envolve o herói e o acompanha por alguns segundos.
+   * Anel no chão, manto de luz com degradê, dois anéis de runas subindo,
+   * faíscas em espiral e o selo "LEVEL UP" preso sobre a cabeça.
+   */
+  aura(target: THREE.Object3D, opts: { color?: number; height: number; level: number; seconds?: number }) {
+    const color = opts.color ?? 0xffd23f;
+    const seconds = opts.seconds ?? 3.2;
+    const h = opts.height;
+    const add = { transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false } as const;
+    const group = new THREE.Group();
+    this.scene.add(group);
+
+    const ringGeo = new THREE.RingGeometry(0.75, 1.05, 48);
+    const ringMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, ...add });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.06;
+    const discGeo = new THREE.CircleGeometry(1, 40);
+    const discMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, ...add });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.05;
+
+    const shellGeo = new THREE.CylinderGeometry(0.85, 1.0, h, 32, 1, true);
+    const shellMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, alphaMap: fadeUp(), ...add });
+    const shell = new THREE.Mesh(shellGeo, shellMat);
+    shell.position.y = h / 2;
+
+    const runeGeo = new THREE.TorusGeometry(0.95, 0.035, 6, 40);
+    const runeMats = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: 0xffffff, ...add }));
+    const runes = runeMats.map((m) => {
+      const r = new THREE.Mesh(runeGeo, m);
+      r.rotation.x = Math.PI / 2;
+      return r;
+    });
+
+    const light = new THREE.PointLight(color, 0, 6, 1.5);
+    light.position.y = h * 0.6;
+    group.add(ring, disc, shell, ...runes, light);
+
+    // selo sobre a cabeça (DOM), acompanha o herói
+    const el = document.createElement('div');
+    el.innerHTML = `<div class="a3-lvlup"><b>LEVEL UP!</b><span>Nv ${opts.level}</span></div>`;
+    const label = new CSS2DObject(el);
+    label.position.y = h + 1.1;
+    group.add(label);
+
+    this.burst(target.position.clone().setY(h * 0.5), [color, 0xffffff], 70, 6);
+    let t = 0;
+    this.add((dt) => {
+      t += dt;
+      const p = t / seconds;
+      group.position.copy(target.position);
+      // entra rápido, sustenta e some no último terço
+      const env = Math.min(1, t / 0.25) * (p < 0.7 ? 1 : Math.max(0, 1 - (p - 0.7) / 0.3));
+      const pulse = 0.75 + 0.25 * Math.sin(t * 9);
+      ringMat.opacity = env * pulse;
+      ring.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
+      discMat.opacity = env * 0.22 * pulse;
+      shellMat.opacity = env * 0.55;
+      shell.scale.set(1 + 0.05 * Math.sin(t * 5), 0.6 + 0.4 * Math.min(1, t / 0.4), 1 + 0.05 * Math.sin(t * 5));
+      shell.rotation.y += dt * 1.5;
+      runes.forEach((r, i) => {
+        const k = (t * 0.55 + i * 0.5) % 1;
+        r.position.y = 0.2 + k * h;
+        r.scale.setScalar(1.05 - k * 0.35);
+        runeMats[i].opacity = env * Math.sin(k * Math.PI) * 0.9;
+      });
+      light.intensity = env * 10 * pulse;
+      // faíscas em espiral subindo
+      for (let i = 0; i < 2; i++) {
+        const a = t * 7 + i * Math.PI;
+        const at = new THREE.Vector3(Math.cos(a) * 0.9, 0.2, Math.sin(a) * 0.9).add(target.position);
+        if (env > 0.05) this.sparks.emit(at, { color: [color, 0xffffff], count: 1, speed: 2.8, dir: new THREE.Vector3(0, 1, 0), spread: 0.08, life: 0.9, size: 0.26 });
+      }
+      el.style.opacity = String(env);
+      if (t < seconds && target.parent) return true;
+      group.removeFromParent();
+      el.remove();
+      [ringGeo, discGeo, shellGeo, runeGeo].forEach((g) => g.dispose());
+      [ringMat, discMat, shellMat, ...runeMats].forEach((m) => m.dispose());
+      light.dispose();
+      return false;
+    });
+  }
+
   /** Estacas que brotam do chão e afundam de novo (raízes, gelo, pedra, lava). */
   spikes(at: THREE.Vector3, color: number, opts: { count?: number; radius?: number; height?: number; seconds?: number; glow?: boolean } = {}) {
     const count = opts.count ?? 6;
@@ -490,6 +577,24 @@ export class Fx {
       });
     });
   }
+}
+
+/** Degradê vertical (opaco embaixo, transparente em cima) para mantos de luz. Criado uma vez. */
+let fadeTex: THREE.Texture | null = null;
+function fadeUp() {
+  if (fadeTex) return fadeTex;
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 64, 0, 0);
+  grad.addColorStop(0, '#fff');
+  grad.addColorStop(0.5, '#777');
+  grad.addColorStop(1, '#000');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 64);
+  fadeTex = new THREE.CanvasTexture(c);
+  return fadeTex;
 }
 
 // ---------------- textos e rótulos (DOM) ----------------

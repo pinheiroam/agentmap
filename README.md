@@ -34,7 +34,7 @@ Variáveis de ambiente:
 
 Clique em **⚔ Arena** na barra superior. Cada projeto (pasta onde a sessão começou) vira um **reino** com cenário, clima e boss próprios: Floresta Esmeralda, Masmorra Sombria, Dunas de Âmbar, Picos Congelados, Caldeira Ardente ou Planície Astral. O cenário é sorteado a partir do projeto e do nível do boss: **a cada boss derrotado, os heróis viajam para um cenário novo** (nunca o mesmo da vez anterior), com outro clima e outro boss. Como o sorteio é derivado do projeto + nível, ele é o mesmo depois de recarregar a página ou em outra máquina.
 
-![Arena 3D no modo demonstração: um herói de cada classe enfrentando o Lich Astral na Planície Astral](docs/screenshots/arena.png)
+![Arena 3D no modo demonstração: um herói de cada classe enfrentando o Colosso de Lava na Caldeira Ardente, com os ociosos descansando na fogueira](docs/screenshots/arena.png)
 
 A classe vem da **função** do agente; a ferramenta aparece no anel colorido sob os pés (laranja = Claude, azul = Codex, roxo = Cursor).
 
@@ -56,7 +56,7 @@ As regras ficam em `web/src/classes.ts`. Abra `http://127.0.0.1:4317/?demo` para
 - **Boss = o projeto.** O nível do boss é o nível do reino (XP de todo o histórico do projeto), e a vida dele é o XP que falta para o projeto subir de nível. Quando o projeto sobe: **VITÓRIA!**, e surge o boss do nível seguinte.
 - **Dano real:** cada token novo de uma sessão vira dano no boss (`browser_batch -844`). Entre um ganho e outro, os heróis seguem atacando, mas esses golpes mostram só a ferramenta, sem número.
 - **Mana = janela de contexto da sessão.** A barra sob os pés do herói esvazia conforme o contexto enche (Codex: limite exato informado pelo próprio Codex; Claude: limite estimado, 200 mil ou 1 milhão conforme o uso já visto). Abaixo de 20% ela fica vermelha e piscando, e o herói ofega ("ufa…"). Quando a sessão é compactada e a mana volta, o herói **medita**. O mesmo dado aparece como "🔷 %" nos cards do mapa e no painel do agente.
-- **O boss ataca** com os poderes do seu elemento (veja a tabela abaixo). Quanto maior o nível do projeto, mais rápido ele ataca.
+- **O boss ataca** com os poderes do seu elemento (veja a tabela abaixo), e só quem está lutando: heróis descansando na fogueira ou esperando você não são alvo. Quanto maior o nível do projeto, mais rápido ele ataca.
 
 ### Engine e modelos
 
@@ -74,7 +74,7 @@ A Arena roda em **Three.js** (3D com luz e sombras dinâmicas, neblina, bloom e 
 - **Ocioso:** senta no chão em volta da fogueira e levanta quando volta a trabalhar.
 - **Encerrado:** deita para dormir (zZ).
 - **Golpe do boss:** o herói cambaleia; o paladino bloqueia e o assassino esquiva.
-- **Level up:** o herói comemora.
+- **Level up:** o herói comemora envolto numa aura dourada (anel no chão, manto de luz, anéis de runas e faíscas em espiral), com o selo **LEVEL UP! Nv N** sobre a cabeça por alguns segundos.
 - **Bosses:** criaturas low-poly montadas em código (`web/src/arena3d/monsters.ts`), duas por reino, com animações próprias (conjurar, rugir, girar, saltar e esmagar, cambalear). Cada nível sorteia o reino e também qual das criaturas aparece. Quando derrotado, o boss tomba (ou despenca, se flutua), e o próximo emerge do chão no cenário novo.
 
 ### Elementos dos bosses
@@ -100,7 +100,7 @@ Enquanto dura o efeito, o herói não ataca. O paladino ainda pode bloquear e o 
 - **Personagem** = ferramenta + papel (`claude:main`, `codex:code_reviewer`…). O nível dele soma todas as sessões, de todo o histórico.
 - **Guilda** (botão 🏰 Guilda): nível geral, XP por dia, personagens, reinos (projetos) e totais de tokens.
 - **Classificações:** 34 títulos ao longo dos níveis, de *Aprendiz* (Nv 1) a *Lenda* (Nv 50), *Titã* (Nv 100), *Entidade Cósmica* (Nv 200) e *O Próprio Compilador* (Nv 300). A lista fica em `web/src/levels.ts`.
-- Na Arena, cada herói mostra o nível do personagem e comemora com **LEVEL UP!** quando sobe.
+- Na Arena, cada herói mostra o nível do personagem e, quando sobe, ganha a aura de **LEVEL UP!**.
 
 ![Guilda: nível geral, totais de tokens e XP por dia](docs/screenshots/guilda.png)
 
