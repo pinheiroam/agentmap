@@ -17,14 +17,17 @@ const VERT = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }
 `;
+// Faíscas (aditivas) brilham acima de 1 para pegar bloom; fumaça e poeira não são luz:
+// ficam abaixo do limiar do bloom, senão uma nuvem de areia vira um clarão branco.
 const FRAG = /* glsl */ `
+  uniform float uGlow;
   varying float vAlpha;
   varying vec3 vColor;
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
     float soft = smoothstep(0.5, 0.0, d);
-    gl_FragColor = vec4(vColor * (0.6 + soft), vAlpha * soft);
+    gl_FragColor = vec4(vColor * mix(0.6 + 0.3 * soft, 0.6 + soft, uGlow), vAlpha * soft);
   }
 `;
 
@@ -79,6 +82,7 @@ export class Particles {
     const m = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
+      uniforms: { uGlow: { value: additive ? 1 : 0 } },
       transparent: true,
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,

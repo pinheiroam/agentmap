@@ -48,6 +48,11 @@ const PROVIDER_RING: Record<Provider, number> = { claude: 0xe8845c, codex: 0x7aa
 const ROLE_TINTS = [0x4fbf8f, 0xe0b84a, 0xe86a8c, 0x5fc6e8, 0xb7d36a, 0xf08a4b, 0xa58cf0, 0x7fd1c1];
 const BOSS_POS = new THREE.Vector3(5.6, 0, -0.8);
 const CAMP = new THREE.Vector3(-6.4, 0, 0.9);
+/**
+ * Bloom padrão [força, limiar]. O limiar fica acima do chão e dos heróis iluminados
+ * (até ~1 de luminância linear) para que só efeitos e materiais emissivos brilhem.
+ */
+const BLOOM: [number, number] = [0.55, 1.05];
 const BOSS_SCALE = 2.3;
 const RUN_SPEED = 4.2;
 
@@ -140,7 +145,7 @@ export class ArenaWorld {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.55, 0.55, 0.82);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.55, 0.55, BLOOM[1]);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -294,7 +299,7 @@ export class ArenaWorld {
     this.sun.color.set(b.sun[0]);
     this.sun.intensity = b.sun[1];
     this.renderer.toneMappingExposure = b.exposure ?? 1.05;
-    [this.bloom.strength, this.bloom.threshold] = b.bloom ?? [0.55, 0.82];
+    [this.bloom.strength, this.bloom.threshold] = b.bloom ?? BLOOM;
 
     const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 48), new THREE.MeshStandardMaterial({ color: b.ground, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
