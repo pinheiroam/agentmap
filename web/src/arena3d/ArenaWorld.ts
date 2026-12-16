@@ -11,7 +11,7 @@ import { Actor, HERO_RIGS, type HeroRig } from './actor.ts';
 import { Fx, PARTICLE_SCALE, Particles, floatText } from './effects.ts';
 import { Monster } from './monsters.ts';
 import { NavGrid } from './nav.ts';
-import { CURRENCY, RARITY, dangerCircle, dangerLine, flagstoneTexture, lootDrop, lootName, makeObstacle, rollRarity, tent, waystone, type Obstacle, type Rarity } from './props.ts';
+import { CURRENCY, RARITY, mergeStatic, dangerCircle, dangerLine, flagstoneTexture, lootDrop, lootName, makeObstacle, rollRarity, tent, waystone, type Obstacle, type Rarity } from './props.ts';
 import { ELEMENTS, FIELD, biomeFor, inField, iso, rng, seedOf, type Biome } from './realms.ts';
 
 export interface ArenaHero {
@@ -219,14 +219,20 @@ export class ArenaWorld {
   private pointer = new THREE.Vector2();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private resizeObserver: ResizeObserver;
+  /** Resolução adaptativa: cai quando o quadro passa de ~25 ms e volta quando sobra folga. */
+  private pixelRatio = 1;
+  private maxPixelRatio = 1;
+  private perf = { time: 0, frames: 0 };
 
   constructor(host: HTMLElement, bridge: ArenaBridge) {
     this.host = host;
     this.bridge = bridge;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+    this.pixelRatio = this.maxPixelRatio;
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -252,8 +258,9 @@ export class ArenaWorld {
 
     this.scene.add(this.hemi, this.sun, this.sun.target, this.campLight, this.stage, this.bossEyes);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 });
+    // a sombra cobre só o que está na tela (ver applyCamera): mapa menor com a mesma nitidez
+    this.sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(this.sun.shadow.camera, { near: 1, far: 80 });
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.campLight.position.set(CAMP.x, 1.1, CAMP.z);
@@ -300,14 +307,17 @@ export class ArenaWorld {
   // ---------------- laço principal ----------------
 
   private frame() {
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const raw = this.clock.getDelta();
+    const dt = Math.min(0.05, raw);
     this.now += dt;
+    this.adaptQuality(raw);
     const due = this.timers.filter((t) => t.at <= this.now);
     this.timers = this.timers.filter((t) => t.at > this.now);
     for (const t of due) t.fn();
 
     for (const h of this.heroes.values()) this.updateHero(h, dt);
     this.separate();
+    this.cullHeroes();
     this.boss?.update(dt);
     this.updateBoss(dt);
     this.updateObstacles();
@@ -333,6 +343,41 @@ export class ArenaWorld {
     this.labels.render(this.scene, this.camera);
   }
 
+  /**
+   * Esconde os heróis fora da tela. Os modelos animados não têm descarte automático
+   * (a caixa do bind pose não acompanha a animação), então sem isso cada herói é
+   * desenhado duas vezes por quadro (cena e sombra) mesmo longe da câmera.
+   */
+  private cullHeroes() {
+    const fx = this.camFocus.dot(this.camRight);
+    const fy = this.camFocus.dot(this.camUp);
+    const halfH = this.camView / 2 + 2.5;
+    const halfW = (this.camView / 2) * this.aspect + 2;
+    for (const h of this.heroes.values()) {
+      const p = h.actor.root.position;
+      h.actor.root.visible = Math.abs(p.dot(this.camRight) - fx) < halfW && Math.abs(p.dot(this.camUp) - fy) < halfH;
+    }
+  }
+
+  /** Ajusta a resolução pelo tempo médio de quadro (a cada 2 s). */
+  private adaptQuality(raw: number) {
+    if (document.hidden || raw > 0.5) return;
+    this.perf.time += raw;
+    this.perf.frames++;
+    if (this.perf.time < 2) return;
+    const avg = this.perf.time / this.perf.frames;
+    this.perf = { time: 0, frames: 0 };
+    let pr = this.pixelRatio;
+    if (avg > 1 / 40 && pr > 0.6) pr = Math.max(0.6, pr - 0.15);
+    else if (avg < 1 / 55 && pr < this.maxPixelRatio) pr = Math.min(this.maxPixelRatio, pr + 0.1);
+    if (pr !== this.pixelRatio) {
+      this.pixelRatio = pr;
+      this.renderer.setPixelRatio(pr);
+      this.composer.setPixelRatio(pr);
+      this.resize();
+    }
+  }
+
   private after(seconds: number, fn: () => void) {
     this.timers.push({ at: this.now + seconds, fn });
   }
@@ -343,7 +388,8 @@ export class ArenaWorld {
     this.renderer.setSize(w, h);
     this.labels.setSize(w, h);
     this.composer.setSize(w, h);
-    this.bloom.resolution.set(w, h);
+    // o bloom é borrado de qualquer jeito: meia resolução basta
+    this.bloom.resolution.set(Math.ceil(w / 2), Math.ceil(h / 2));
     this.aspect = w / h;
     this.applyCamera();
   }
@@ -399,8 +445,14 @@ export class ArenaWorld {
     // a sombra acompanha o que está na tela
     this.sun.position.copy(this.camFocus).add(new THREE.Vector3(-14, 26, 9));
     this.sun.target.position.copy(this.camFocus);
+    const ext = (this.camView * Math.max(1, this.aspect)) / 2 + 3;
+    const sc = this.sun.shadow.camera;
+    if (Math.abs(sc.right - ext) > 0.5) {
+      Object.assign(sc, { left: -ext, right: ext, top: ext, bottom: -ext });
+      sc.updateProjectionMatrix();
+    }
     // partículas (pontos) em pixels por unidade de mundo
-    const px = (this.host.clientHeight / this.camView) * this.renderer.getPixelRatio();
+    const px = (this.host.clientHeight / this.camView) * this.pixelRatio;
     PARTICLE_SCALE.value = px * 0.32;
   }
 
@@ -463,9 +515,10 @@ export class ArenaWorld {
     this.scene.fog = new THREE.Fog(b.fog, CAM_DIST + 4, CAM_DIST + 46);
     this.hemi.color.set(b.hemi[0]);
     this.hemi.groundColor.set(b.hemi[1]);
-    this.hemi.intensity = Math.max(1, b.hemi[2] * 1.4);
+    const dark = b.id === 'dungeon' || b.id === 'astral' || b.id === 'volcano';
+    this.hemi.intensity = Math.max(dark ? 1.5 : 1, b.hemi[2] * 1.4);
     this.sun.color.set(b.sun[0]);
-    this.sun.intensity = b.sun[1];
+    this.sun.intensity = dark ? Math.max(1.1, b.sun[1]) : b.sun[1];
     this.renderer.toneMappingExposure = b.exposure ?? 1.05;
     [this.bloom.strength, this.bloom.threshold] = b.bloom ?? BLOOM;
 
@@ -506,6 +559,8 @@ export class ArenaWorld {
     this.stage.add(sigil);
 
     b.build(this.stage, rng(seedOf(this.realmKey + b.id)), this.stageLights);
+    // Decoração fora do campo não projeta sombra: é a maior parte dos objetos do passe de sombra.
+    for (const o of this.stage.children) if (!inField(o.position.x, o.position.z, 2)) o.traverse((m) => (m.castShadow = false));
 
     // acampamento: fogueira, troncos para sentar, barraca e pedra de aprovação
     const logMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, flatShading: true });
@@ -532,6 +587,7 @@ export class ArenaWorld {
     this.stage.add(this.waystone);
 
     this.buildBraziers();
+    mergeStatic(this.stage);
     this.buildObstacles(r);
     this.buildBoss(rise);
     this.hud.title.textContent = `${b.icon}  ${b.name}  ·  ${this.data_?.realmLabel ?? ''}`;
@@ -544,7 +600,6 @@ export class ArenaWorld {
   private buildBraziers() {
     const id = this.biome.id;
     const color = id === 'ice' ? 0x9fe8ff : id === 'astral' ? 0xc08aff : id === 'forest' ? 0xffc46a : 0xff9a3c;
-    const dark = id === 'dungeon' || id === 'astral' || id === 'volcano';
     const stone = new THREE.MeshStandardMaterial({ color: 0x5a5560, flatShading: true });
     const flame = new THREE.MeshBasicMaterial({ color, toneMapped: false });
     this.braziers = [];
@@ -562,10 +617,6 @@ export class ArenaWorld {
       coal.position.y = 1.25;
       for (const m of [base, bowl]) m.castShadow = m.receiveShadow = true;
       g.add(base, bowl, coal);
-      const light = new THREE.PointLight(color, dark ? 7 : 3.5, dark ? 8 : 6, 1.6);
-      light.position.y = 1.6;
-      g.add(light);
-      this.stageLights.push(light);
       this.stage.add(g);
       this.braziers.push({ at, color });
       this.fixedCircles.push({ x: at.x, z: at.z, r: 0.35 });

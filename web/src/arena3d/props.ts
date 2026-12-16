@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Circle } from './nav.ts';
 import type { BiomeId } from './realms.ts';
 
@@ -215,9 +216,6 @@ export function waystone() {
   ring.position.y = 0.27;
   ring.name = 'ring';
   g.add(ring);
-  const light = new THREE.PointLight(0xffd23f, 6, 6, 1.6);
-  light.position.set(0, 2.2, 0);
-  g.add(light);
   return g;
 }
 
@@ -353,4 +351,52 @@ export function lootDrop(name: string, rarity: Rarity) {
   label.visible = false;
   g.add(label);
   return { group: g, label, el };
+}
+
+// ---------------- otimização ----------------
+
+/**
+ * Junta as malhas estáticas do cenário (mesmo material visual) numa só, para
+ * cortar chamadas de desenho: o cenário de um reino tem ~200 peças e vira ~20.
+ * Ficam de fora: o que se mexe (userData.float, peças nomeadas), texturas,
+ * transparências e partículas.
+ */
+export function mergeStatic(root: THREE.Object3D) {
+  root.updateMatrixWorld(true);
+  const groups = new Map<string, { mat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial; geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean }>();
+  const remove: THREE.Mesh[] = [];
+  const moving = (o: THREE.Object3D) => {
+    for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (p.userData.float !== undefined || p.name) return true;
+    return false;
+  };
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material) || moving(m)) return;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (mat.map || mat.transparent || !(mat.isMeshStandardMaterial || (mat as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial)) return;
+    const key = [mat.type, mat.color.getHexString(), mat.emissive?.getHexString() ?? '', mat.emissiveIntensity ?? 0, mat.roughness ?? 0, mat.metalness ?? 0, mat.flatShading, mat.side, mat.toneMapped, mat.polygonOffset, m.castShadow, m.receiveShadow].join('|');
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = { mat: mat.clone(), geos: [], cast: m.castShadow, receive: m.receiveShadow }));
+    const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld);
+    for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    g.geos.push(geo);
+    remove.push(m);
+  });
+  for (const m of remove) {
+    m.removeFromParent();
+    m.geometry.dispose();
+    (m.material as THREE.Material).dispose();
+  }
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  for (const g of groups.values()) {
+    const merged = mergeGeometries(g.geos, false);
+    for (const x of g.geos) x.dispose();
+    if (!merged) continue;
+    merged.applyMatrix4(inv);
+    const mesh = new THREE.Mesh(merged, g.mat);
+    mesh.castShadow = g.cast;
+    mesh.receiveShadow = g.receive;
+    root.add(mesh);
+  }
 }
