@@ -22,12 +22,14 @@ export type MonsterKind =
   | 'jelly'
   | 'crystal';
 
-type Mode = 'idle' | 'roar' | 'hit' | 'cast' | 'shoot' | 'spin' | 'slam' | 'death' | 'rise';
+type Mode = 'idle' | 'walk' | 'run' | 'roar' | 'hit' | 'cast' | 'shoot' | 'spin' | 'slam' | 'death' | 'rise';
 
 /** Nomes de clipe que a Arena usa (os mesmos dos modelos KayKit) → movimento e duração. */
 const CLIPS: Record<string, [Mode, number]> = {
   Idle_Combat: ['idle', 2],
   Idle: ['idle', 2],
+  Walking_A: ['walk', 0.9],
+  Running_A: ['run', 0.42],
   Taunt: ['roar', 1.6],
   Hit_A: ['hit', 0.45],
   Hit_B: ['hit', 0.5],
@@ -781,6 +783,34 @@ export class Monster {
     const o: Pose = { ...REST };
     const float = this.b.float ?? 0;
     switch (this.mode) {
+      case 'walk': {
+        // passada pesada: sobe e desce, balança de um lado ao outro, braços em pêndulo
+        const step = Math.sin(p * Math.PI * 2);
+        o.y = (float ? 0.04 : 0.1) * Math.abs(step);
+        o.rz = 0.07 * step;
+        o.rx = 0.08;
+        o.arms = 0.35 * step;
+        o.tail = 0.3 * step;
+        o.head = 0.06 * Math.abs(step);
+        o.wave = 1.8;
+        o.flap = 2;
+        break;
+      }
+      case 'run': {
+        // investida: inclinado para a frente, boca aberta, tudo tremendo
+        const step = Math.sin(p * Math.PI * 2);
+        o.y = (float ? 0.06 : 0.22) * Math.abs(step);
+        o.rx = 0.32;
+        o.rz = 0.05 * step;
+        o.arms = 0.9 + 0.3 * step;
+        o.jaw = 0.8;
+        o.head = 0.2;
+        o.tail = 0.6 * step;
+        o.wave = 3.5;
+        o.flap = 4;
+        o.sy = 1 - 0.05 * Math.abs(step);
+        break;
+      }
       case 'roar':
         o.rx = -0.35 * s;
         o.jaw = s;

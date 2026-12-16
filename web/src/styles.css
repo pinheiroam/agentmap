@@ -2065,6 +2065,75 @@ a.btn {
   color: #c9d4ff;
   font-size: 16px;
 }
+/* visão isométrica: vinheta, minimapa, saque */
+.a3-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.a3-map {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.a3-map canvas {
+  width: 196px;
+  height: 116px;
+  border-radius: 10px;
+  background: rgba(8, 10, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.a3-map span {
+  font: 10px var(--sans);
+  color: rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.a3-boss.is-rage {
+  border-color: rgba(255, 60, 40, 0.7);
+  box-shadow: 0 0 18px rgba(255, 40, 20, 0.45);
+  animation: a3-rage 0.9s ease-in-out infinite;
+}
+@keyframes a3-rage {
+  50% {
+    box-shadow: 0 0 28px rgba(255, 40, 20, 0.75);
+  }
+}
+.a3-loot {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.78);
+  border: 1px solid currentColor;
+  font: 700 10px var(--sans);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  animation: a3-loot-pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.a3-loot.is-normal { color: #e8e8e8; border-color: rgba(232, 232, 232, 0.35); }
+.a3-loot.is-magic { color: #8a9cff; }
+.a3-loot.is-rare { color: #ffe066; }
+.a3-loot.is-unique { color: #ff9a3c; background: rgba(40, 18, 0, 0.85); }
+.a3-loot.is-divine { color: #5affd8; background: rgba(0, 30, 28, 0.85); box-shadow: 0 0 10px rgba(90, 255, 216, 0.6); }
+@keyframes a3-loot-pop {
+  from { opacity: 0; transform: translateY(-50%) scale(0.4); }
+}
+.a3-float.is-loot { font-size: 13px; }
+.a3-float.is-loot.is-normal { color: #e8e8e8; }
+.a3-float.is-loot.is-magic { color: #8a9cff; }
+.a3-float.is-loot.is-rare { color: #ffe066; }
+.a3-float.is-loot.is-unique { color: #ff9a3c; }
+.a3-float.is-loot.is-divine { color: #5affd8; }
+.a3-float.is-crash {
+  color: #f0e2c0;
+  font: 900 20px var(--sans);
+  letter-spacing: 0.06em;
+}
 .arena__loading {
   position: absolute;
   inset: 0;

@@ -9,11 +9,13 @@ const VERT = /* glsl */ `
   attribute vec3 color;
   varying float vAlpha;
   varying vec3 vColor;
+  uniform float uScale;
   void main() {
     vAlpha = alpha;
     vColor = color;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = size * (320.0 / -mv.z);
+    // câmera ortográfica (isométrica): o tamanho acompanha o zoom, não a distância
+    gl_PointSize = size * uScale;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -45,6 +47,9 @@ export interface EmitOpts {
   area?: THREE.Vector3;
   shrink?: boolean;
 }
+
+/** Pixels por unidade de tamanho das partículas; a Arena atualiza conforme o zoom. */
+export const PARTICLE_SCALE = { value: 16 };
 
 /** Pool de partículas num único Points com shader (tamanho e transparência por partícula). */
 export class Particles {
@@ -82,7 +87,7 @@ export class Particles {
     const m = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { uGlow: { value: additive ? 1 : 0 } },
+      uniforms: { uGlow: { value: additive ? 1 : 0 }, uScale: PARTICLE_SCALE },
       transparent: true,
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
@@ -167,7 +172,12 @@ export class Fx {
   }
 
   update(dt: number, camera: THREE.Camera, cameraBase: THREE.Vector3) {
-    this.ticks = this.ticks.filter((t) => t(dt));
+    // Um efeito pode criar outro durante o próprio tick (o meteoro cria a onda de choque):
+    // os novos entram depois, sem se perder na filtragem.
+    const running = this.ticks;
+    this.ticks = [];
+    const kept = running.filter((t) => t(dt));
+    this.ticks = kept.concat(this.ticks);
     this.sparks.update(dt);
     this.smoke.update(dt);
     if (this.shake > 0) {

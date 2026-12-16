@@ -36,6 +36,16 @@ Clique em **⚔ Arena** na barra superior. Cada projeto (pasta onde a sessão co
 
 ![Arena 3D no modo demonstração: um herói de cada classe enfrentando o Colosso de Lava na Caldeira Ardente, com os ociosos descansando na fogueira](docs/screenshots/arena.png)
 
+A Arena é vista de cima, em **perspectiva isométrica** (câmera ortográfica, estilo ARPG). A câmera segue a luta sozinha e enquadra o boss, quem trabalha e quem espera você; **arraste** para mover, use a **roda** para zoom, **duplo clique** para voltar ao automático, ou clique no **minimapa** (canto inferior direito).
+
+- **Mapa:** a arena de lajotas com braseiros na borda, o acampamento com a fogueira, a **pedra de aprovação** (brilha dourada quando alguém espera você), a barraca dos encerrados e o portal por onde os heróis chegam.
+- **Obstáculos:** colunas, rochas, muros em ruínas, agulhas de cristal ou obsidiana e caixotes, sorteados por reino e nível. Os heróis desviam deles (A* numa grade de navegação, `web/src/arena3d/nav.ts`), e magos e arqueiros procuram um ponto com linha de visada até o boss.
+- **Movimento:** corpo a corpo cola no boss, assassinos ficam no meio, magia e tiro de longe e trocam de lugar de tempos em tempos (andando de lado, sem tirar os olhos do boss). O boss também anda pela arena.
+- **Investida:** o boss marca uma faixa vermelha no chão, ruge e atravessa a arena, **destruindo os obstáculos** no caminho (eles se erguem de novo depois) e atropelando quem não saiu da frente. Meteoros também quebram obstáculos.
+- **Áreas de perigo:** antes de cada ataque em área, um círculo aparece no chão e se enche até o impacto. Os ágeis (assassino, arqueiro, mago) costumam rolar para fora; no terremoto, pulam a onda de choque.
+- **Fúria:** com menos de 20% de vida, o boss fica mais rápido e ataca mais.
+- **Saque:** golpes grandes arrancam moedas do boss (Fragmento de Token, Orbe de Cache…), que qualquer herói recolhe ao passar por cima. Na vitória o boss explode em itens com etiqueta e feixe de luz por raridade (comum, mágico, raro, único, divino), e os heróis correm para pegar antes de atravessar o portal para o reino seguinte.
+
 A classe vem da **função** do agente; a ferramenta aparece no anel colorido sob os pés (laranja = Claude, azul = Codex, roxo = Cursor).
 
 | Classe | Quem vira | Ataque |

@@ -85,17 +85,45 @@ function rock(g: THREE.Group, x: number, z: number, s: number, color: number) {
   g.add(m);
 }
 
-/** Posição aleatória fora da arena, de preferência ao fundo e nas laterais. */
+/**
+ * Converte coordenadas de tela isométrica em mundo: u cresce para a direita da
+ * tela e v para o fundo (para cima na tela). A câmera olha do canto +x +z.
+ */
+export function iso(u: number, v: number, y = 0) {
+  return new THREE.Vector3((u - v) / Math.SQRT2, y, (-u - v) / Math.SQRT2);
+}
+
+/** Campo de batalha (em u, v): fora dele fica a decoração do reino. */
+export const FIELD = { u0: -18, u1: 14, v0: -8, v1: 9 };
+
+export function inField(x: number, z: number, margin = 0) {
+  const u = (x - z) / Math.SQRT2;
+  const v = (-x - z) / Math.SQRT2;
+  return u > FIELD.u0 - margin && u < FIELD.u1 + margin && v > FIELD.v0 - margin && v < FIELD.v1 + margin;
+}
+
+/**
+ * Posição aleatória fora do campo de batalha, de preferência ao fundo e nas
+ * laterais (o que fica perto da câmera tamparia a luta). Peças grandes (min alto)
+ * ficam mais longe da borda.
+ */
 function around(r: () => number, min = 11, max = 26) {
-  const a = Math.PI * (0.05 + r() * 0.9) + Math.PI; // atrás da arena (z negativo)
-  const d = min + r() * (max - min);
-  const side = r() < 0.35;
-  const x = side ? (r() < 0.5 ? -1 : 1) * (14 + r() * 10) : Math.cos(a) * d;
-  const z = side ? -4 + r() * 12 : Math.sin(a) * d * 0.8;
-  return [x, z] as const;
+  const margin = 1 + Math.max(0, min - 10);
+  const reach = 6 + max * 0.5;
+  for (let tries = 0; tries < 60; tries++) {
+    const u = FIELD.u0 - reach + r() * (FIELD.u1 - FIELD.u0 + reach * 2);
+    const v = FIELD.v0 - reach * 0.5 + r() * (FIELD.v1 - FIELD.v0 + reach * 1.5);
+    const p = iso(u, v);
+    if (inField(p.x, p.z, margin)) continue;
+    if (v < FIELD.v0 && r() < 0.8) continue; // na frente da câmera: quase nunca
+    return [p.x, p.z] as const;
+  }
+  const p = iso(0, FIELD.v1 + margin + 4);
+  return [p.x, p.z] as const;
 }
 
 const up = new THREE.Vector3(0, 1, 0);
+const DUNGEON_TORCHES = [-15, -7, 1, 9];
 
 // ---------------- biomas ----------------
 
@@ -147,17 +175,20 @@ export const BIOMES: BiomeDef[] = [
     hemi: [0x6a5a8a, 0x1a1420, 0.5],
     sun: [0x9a8ac8, 0.6],
     build(g, r, lights) {
-      // pilares e muro ao fundo
-      for (let i = -6; i <= 6; i++) {
-        const x = i * 3.4;
-        g.add(mesh(new THREE.BoxGeometry(3.3, 5 + r() * 1.5, 0.9), std(0x2e2838), x, 2.5, -13));
+      // muro ao fundo e pilares com tochas na borda do campo
+      for (let i = -8; i <= 6; i++) {
+        const p = iso(i * 3.2, FIELD.v1 + 4.5);
+        const w = mesh(new THREE.BoxGeometry(3.1, 5 + r() * 1.5, 0.9), std(0x2e2838), p.x, 2.5, p.z);
+        w.rotation.y = Math.PI / 4;
+        g.add(w);
       }
-      for (const x of [-10, -3.5, 3.5, 10]) {
-        g.add(mesh(new THREE.CylinderGeometry(0.6, 0.7, 6, 8), std(0x4a4258), x, 3, -8));
-        const torch = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 6), std(0x5a3a22), x, 3.4, -7.3, false);
-        g.add(torch);
+      for (const t of DUNGEON_TORCHES) {
+        const p = iso(t, FIELD.v1 + 1.6);
+        g.add(mesh(new THREE.CylinderGeometry(0.6, 0.7, 6, 8), std(0x4a4258), p.x, 3, p.z));
+        const f = iso(t, FIELD.v1 + 0.9);
+        g.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 6), std(0x5a3a22), f.x, 3.4, f.z, false));
         const light = new THREE.PointLight(0xffa046, 18, 12, 1.6);
-        light.position.set(x, 3.9, -7.1);
+        light.position.set(f.x, 3.9, f.z);
         g.add(light);
         lights.push(light);
       }
@@ -172,7 +203,7 @@ export const BIOMES: BiomeDef[] = [
       }
     },
     weather(p, dt) {
-      for (const x of [-10, -3.5, 3.5, 10]) if (Math.random() < dt * 30) p.emit(new THREE.Vector3(x, 3.9, -7.1), { color: [0xffd27a, 0xff7a2a], count: 1, speed: 0.6, dir: up, spread: 0.3, life: 0.6, size: 0.35 });
+      for (const t of DUNGEON_TORCHES) if (Math.random() < dt * 30) p.emit(iso(t, FIELD.v1 + 0.9, 3.9), { color: [0xffd27a, 0xff7a2a], count: 1, speed: 0.6, dir: up, spread: 0.3, life: 0.6, size: 0.35 });
       if (Math.random() < dt * 6) p.emit(new THREE.Vector3((Math.random() - 0.5) * 20, 0.5 + Math.random() * 3, (Math.random() - 0.5) * 10), { color: 0x9a8ac8, count: 1, speed: 0.1, life: 4, size: 0.1, shrink: false });
     },
   },
